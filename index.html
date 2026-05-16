@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>IRFAN ID WITHLESS SYSTEM</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: radial-gradient(circle at top, #0b1220, #000);
+    color: white;
+}
+
+/* TOP BAR */
+.topbar {
+    padding: 15px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+    color: #00ffcc;
+    background: rgba(255,255,255,0.05);
+}
+
+/* DASHBOARD */
+.stats {
+    display: flex;
+    justify-content: space-around;
+    margin: 20px;
+}
+
+.card {
+    background: rgba(255,255,255,0.06);
+    padding: 15px;
+    border-radius: 12px;
+    width: 30%;
+    text-align: center;
+    box-shadow: 0 0 15px rgba(0,255,200,0.2);
+}
+
+.card h2 {
+    margin: 5px;
+    color: #00ffcc;
+}
+
+/* MAIN BOX */
+.container {
+    width: 500px;
+    margin: auto;
+    background: rgba(255,255,255,0.05);
+    padding: 20px;
+    border-radius: 15px;
+}
+
+/* INPUT */
+input {
+    width: 90%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    background: rgba(0,0,0,0.4);
+    color: white;
+}
+
+button {
+    width: 95%;
+    padding: 10px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(90deg,#00ffcc,#00c3ff);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    text-align: center;
+}
+
+.del {
+    background: red;
+    border: none;
+    padding: 5px 8px;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+/* NOTIFICATION */
+#toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #00ffcc;
+    color: black;
+    padding: 10px 15px;
+    border-radius: 10px;
+    display: none;
+    font-weight: bold;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="topbar">🔥 IRFAN ID WITHLESS SYSTEM</div>
+
+<!-- STATS -->
+<div class="stats">
+    <div class="card">
+        <h2 id="total">0</h2>
+        <p>Total UIDs</p>
+    </div>
+
+    <div class="card">
+        <h2 id="active">0</h2>
+        <p>Active</p>
+    </div>
+
+    <div class="card">
+        <h2 id="expired">0</h2>
+        <p>Expired</p>
+    </div>
+</div>
+
+<!-- PANEL -->
+<div class="container">
+
+    <input id="uid" placeholder="Enter UID">
+    <input id="days" placeholder="Expiry Days">
+    <button onclick="addUID()">➕ Add VIP UID</button>
+
+    <table>
+        <thead>
+        <tr>
+            <th>UID</th>
+            <th>Days Left</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+
+        <tbody id="list"></tbody>
+    </table>
+</div>
+
+<div id="toast"></div>
+
+<script>
+
+const API = "https://axc-corp-default-rtdb.asia-southeast1.firebasedatabase.app/users";
+
+let allData = [];
+
+// TOAST NOTIFICATION
+function toast(msg) {
+    let t = document.getElementById("toast");
+    t.innerText = msg;
+    t.style.display = "block";
+
+    setTimeout(() => {
+        t.style.display = "none";
+    }, 2000);
+}
+
+// LOAD
+async function loadUIDs() {
+    let res = await fetch(API + ".json");
+    let data = await res.json();
+
+    render(data);
+}
+
+// RENDER + STATS
+function render(data) {
+
+    let total = 0;
+    let active = 0;
+    let expired = 0;
+
+    let html = "";
+
+    if (data) {
+        Object.entries(data).forEach(([key, user]) => {
+
+            if (user.uids) {
+                user.uids.forEach(item => {
+
+                    let now = Date.now();
+                    let expire = item.createdAt + (item.days * 86400000);
+                    let left = Math.ceil((expire - now) / 86400000);
+
+                    total++;
+
+                    if (left <= 0) {
+                        expired++;
+                    } else {
+                        active++;
+                    }
+
+                    html += `
+                    <tr>
+                        <td>${item.uid}</td>
+                        <td>${left <= 0 ? "EXPIRED" : left + " days"}</td>
+                        <td>
+                            <button class="del" onclick="deleteUID('${key}','${item.uid}')">Delete</button>
+                        </td>
+                    </tr>`;
+                });
+            }
+        });
+    }
+
+    document.getElementById("list").innerHTML = html;
+
+    document.getElementById("total").innerText = total;
+    document.getElementById("active").innerText = active;
+    document.getElementById("expired").innerText = expired;
+}
+
+// ADD UID
+async function addUID() {
+    let uid = document.getElementById("uid").value;
+    let days = parseInt(document.getElementById("days").value);
+
+    if (!uid || !days) return toast("Fill all fields");
+
+    await fetch(API + ".json", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            uids: [{
+                uid: uid,
+                days: days,
+                createdAt: Date.now()
+            }]
+        })
+    });
+
+    document.getElementById("uid").value = "";
+    document.getElementById("days").value = "";
+
+    toast("UID Added Successfully");
+    loadUIDs();
+}
+
+// DELETE UID
+async function deleteUID(key, uid) {
+
+    let url = `${API}/${key}.json`;
+
+    let res = await fetch(url);
+    let data = await res.json();
+
+    if (!data || !data.uids) return;
+
+    data.uids = data.uids.filter(u => u.uid !== uid);
+
+    await fetch(url, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    });
+
+    toast("UID Deleted");
+    loadUIDs();
+}
+
+// AUTO CLEAN EXPIRED (CLIENT SIDE)
+async function autoClean() {
+
+    let res = await fetch(API + ".json");
+    let data = await res.json();
+
+    if (!data) return;
+
+    for (let key in data) {
+
+        if (data[key].uids) {
+
+            data[key].uids = data[key].uids.filter(u => {
+                let expire = u.createdAt + (u.days * 86400000);
+                return expire > Date.now();
+            });
+
+            await fetch(`${API}/${key}.json`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data[key])
+            });
+        }
+    }
+
+    loadUIDs();
+}
+
+// RUN
+loadUIDs();
+setInterval(autoClean, 60000); // every 1 min
+
+</script>
+
+</body>
+</html>

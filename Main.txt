@@ -1,0 +1,16 @@
+Python Download Link -
+https://www.mediafire.com/file/x2v8z3lb1m9293w/python-3.12.8-amd64.exe/file
+
+
+MitmProxy Download Link -
+https://www.mediafire.com/file/ajyxfz7cenkkswv/mitmproxy-12.2.1-windows-x86_64-installer.exe/file
+
+
+
+Commands - 
+
+1. pip install -r requirements.txt
+
+2. pip install "protobuf>=6.31.1" --upgrade or python -m pip install pycryptodome
+
+3. python main.py
